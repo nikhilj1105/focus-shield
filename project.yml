@@ -1,0 +1,144 @@
+# XcodeGen specification. Run `xcodegen generate` on a Mac to create FocusShield.xcodeproj.
+name: FocusShield
+
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0" # Swift 5 language mode (compiler 5.9 or newer)
+    DEVELOPMENT_TEAM: "" # Set your Apple Developer Team ID.
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+
+targetTemplates:
+  # Everything an extension shares with the app. App-only files are deliberately left
+  # out to stay within the extensions' small memory budgets.
+  ShieldExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Models
+      - path: Core/AppGroupStorage.swift
+      - path: Core/ShieldManager.swift
+      - path: Core/ScheduleManager.swift
+      - path: Core/ShieldEngine.swift
+      - path: Core/NotificationHelper.swift
+      - path: Resources/PrivacyInfo.xcprivacy
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Resources/FocusShield.entitlements
+
+targets:
+  FocusShield:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Core
+      - path: Models
+      - path: Views
+      - path: Resources/PrivacyInfo.xcprivacy
+    info:
+      path: Generated/FocusShield-Info.plist
+      properties:
+        CFBundleDisplayName: FocusShield
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSFaceIDUsageDescription: FocusShield uses Face ID so a parent can approve actions without typing the passcode.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.focusshield.app
+        CODE_SIGN_ENTITLEMENTS: Resources/FocusShield.entitlements
+    dependencies:
+      - target: FocusShieldMonitor
+      - target: FocusShieldConfig
+      - target: FocusShieldAction
+
+  FocusShieldMonitor:
+    templates: [ShieldExtension]
+    sources:
+      - path: Extensions/DeviceActivityMonitorExtension
+    info:
+      path: Generated/FocusShieldMonitor-Info.plist
+      properties:
+        CFBundleDisplayName: FocusShield Monitor
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).DeviceActivityMonitorExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.focusshield.app.monitor
+
+  FocusShieldConfig:
+    templates: [ShieldExtension]
+    sources:
+      - path: Extensions/ShieldConfigurationExtension
+    info:
+      path: Generated/FocusShieldConfig-Info.plist
+      properties:
+        CFBundleDisplayName: FocusShield Config
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.focusshield.app.shieldconfig
+
+  FocusShieldAction:
+    templates: [ShieldExtension]
+    sources:
+      - path: Extensions/ShieldActionExtension
+    info:
+      path: Generated/FocusShieldAction-Info.plist
+      properties:
+        CFBundleDisplayName: FocusShield Action
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.focusshield.app.shieldaction
+
+  FocusShieldTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: FocusShield
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.focusshield.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  FocusShield:
+    build:
+      targets:
+        FocusShield: all
+        FocusShieldTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FocusShieldTests
+    archive:
+      config: Release
